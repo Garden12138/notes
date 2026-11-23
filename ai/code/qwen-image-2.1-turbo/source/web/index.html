@@ -1,0 +1,416 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Qwen Image Studio</title>
+<style>
+:root { color-scheme:dark; --bg:#101114; --panel:#1b1d23; --panel2:#252731; --border:#343641; --text:#f2f3f5; --muted:#a5a7b1; --accent:#b6f09c; --red:#ff8686; }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--bg); color:var(--text); font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC",sans-serif; }
+button,textarea,select,input { font:inherit; }
+button { cursor:pointer; border:0; border-radius:10px; padding:10px 15px; }
+button:disabled,select:disabled { opacity:.5; cursor:wait; }
+[hidden] { display:none !important; }
+.app { max-width:1080px; min-height:100vh; margin:auto; padding:20px 18px 28px; display:flex; flex-direction:column; }
+header { display:flex; justify-content:space-between; align-items:center; gap:12px; border-bottom:1px solid var(--border); padding-bottom:18px; }
+.brand { font-size:20px; font-weight:750; }
+.subtitle,.muted { font-size:13px; color:var(--muted); }
+.status { display:flex; align-items:center; gap:8px; font-size:12px; color:var(--muted); }
+.dot { width:9px; height:9px; background:#e6a84b; border-radius:50%; flex-shrink:0; }
+.dot.online { background:#83d89b; }
+.dot.offline { background:#ee7777; }
+main { flex:1; padding:22px 0; }
+.welcome { text-align:center; padding:50px 8px; }
+.welcome h1 { margin:10px 0; font-size:26px; }
+.welcome .symbol { font-size:34px; }
+.welcome p { color:var(--muted); }
+.message { margin:18px 0; }
+.user { display:flex; justify-content:flex-end; }
+.bubble { max-width:min(88%,760px); background:#30313a; border-radius:15px; padding:12px 15px; white-space:pre-wrap; overflow-wrap:anywhere; }
+.user-attachment { display:block; max-width:240px; max-height:240px; border-radius:10px; margin-top:10px; object-fit:contain; }
+.composer { background:var(--panel); border:1px solid var(--border); border-radius:17px; padding:14px; }
+.upload-panel { background:#15161c; border:1px solid var(--border); padding:12px; border-radius:14px; margin-bottom:12px; }
+.upload-grid { display:flex; flex-wrap:wrap; gap:14px; align-items:start; }
+.preview-card { padding:8px; background:#0b0d11; border-radius:10px; }
+.preview-card img { display:block; max-width:220px; max-height:220px; border-radius:8px; }
+.mask-card { min-width:min(100%,360px); flex:1; }
+.mask-stage { background:#0b0d11; border:1px solid var(--border); border-radius:10px; padding:8px; overflow:auto; }
+#mask-canvas { display:block; max-width:100%; max-height:520px; width:auto; height:auto; touch-action:none; cursor:crosshair; margin:auto; }
+.mask-controls { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:10px 0; }
+.mask-controls label { display:flex; gap:8px; align-items:center; }
+.mask-controls input { max-width:130px; }
+.secondary { background:#333540; color:var(--text); }
+.choose { background:#333540; color:var(--text); display:inline-block; border-radius:9px; padding:9px 13px; cursor:pointer; margin-top:10px; }
+.file-input { display:none; }
+textarea { display:block; width:100%; min-height:92px; border:0; background:transparent; color:var(--text); resize:vertical; outline:none; }
+textarea::placeholder { color:#777985; }
+.composer-footer { border-top:1px solid var(--border); padding-top:12px; display:flex; justify-content:space-between; flex-wrap:wrap; align-items:center; gap:12px; }
+.options { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+.options label { color:var(--muted); font-size:13px; }
+.option-label { display:flex; align-items:center; gap:7px; flex-wrap:nowrap; white-space:nowrap; }
+.format-chip { background:var(--panel2); color:var(--text); border:1px solid var(--border); border-radius:9px; padding:8px 12px; min-width:55px; text-align:center; }
+#mode-select { min-width:145px; }
+select { background:var(--panel2); color:var(--text); border:1px solid var(--border); padding:8px 12px; border-radius:9px; }
+.primary { background:var(--accent); color:#182016; font-weight:750; }
+.warning { color:#ffd187; font-size:12px; margin-top:10px; }
+.hint { color:var(--muted); font-size:12px; }
+.loading { display:flex; gap:12px; align-items:center; border-radius:12px; background:var(--panel); padding:17px; color:var(--muted); }
+.spinner { width:20px; height:20px; border:2px solid #51535c; border-top-color:var(--accent); border-radius:50%; animation:spin .8s linear infinite; }
+@keyframes spin { to {transform:rotate(360deg);} }
+.error-text { padding:12px; border:1px solid #713b3b; border-radius:10px; color:#ffaaaa; white-space:pre-wrap; }
+.result-card { margin-top:10px; background:var(--panel); border:1px solid var(--border); border-radius:15px; padding:13px; }
+.result-card img { display:block; max-width:100%; max-height:720px; height:auto; width:auto; margin:auto; border-radius:9px; }
+.result-meta { margin-top:13px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; }
+.download { display:inline-block; background:#333540; color:var(--text); padding:9px 14px; border-radius:9px; text-decoration:none; }
+footer { text-align:center; color:var(--muted); font-size:12px; padding-top:14px; }
+@media(max-width:650px) { .app { padding:14px 12px 20px; } header { align-items:start; } .welcome { padding:32px 5px; } .welcome h1 { font-size:22px; } .bubble { max-width:100%; } .options { width:100%; gap:8px 12px; } .composer-footer .primary { width:100%; } }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div>
+      <div class="brand">✳ Qwen Image Studio</div>
+      <div class="subtitle">本地文生图 · 整图编辑 · 局部遮罩编辑</div>
+    </div>
+    <div class="status"><span id="health-dot" class="dot"></span><span id="health-text">检查模型服务…</span></div>
+  </header>
+
+  <main>
+    <div id="messages">
+      <div id="welcome" class="welcome">
+        <div class="symbol">✳</div><h1>把想象变成图像</h1>
+        <p>在下方输入框选择功能、填写提示词，即可开始创作。</p>
+        <p>默认 768×768；1024×1024 为实验性选项。</p>
+      </div>
+    </div>
+  </main>
+
+  <form id="image-form" class="composer">
+    <div id="upload-panel" class="upload-panel" hidden>
+      <div class="upload-grid">
+        <div class="preview-card"><img id="file-preview" alt="上传原图预览" hidden></div>
+        <div id="mask-card" class="mask-card" hidden>
+          <div class="mask-stage"><canvas id="mask-canvas" aria-label="在图像上涂抹需要编辑的区域"></canvas></div>
+          <div class="mask-controls">
+            <label>画笔 <input id="brush-size" type="range" min="6" max="100" value="32"><span id="brush-text">32</span></label>
+            <button id="clear-mask" type="button" class="secondary">清除遮罩</button>
+          </div>
+          <div class="hint">红色为允许修改的区域；涂抹内容会转换成黑白遮罩提交。</div>
+        </div>
+      </div>
+      <label for="image-file" class="choose">选择参考图片</label>
+      <input id="image-file" class="file-input" type="file" accept="image/png,image/jpeg,image/webp">
+      <div id="file-info" class="muted" style="margin-top:8px">支持 PNG / JPG / WebP，最大 20 MiB</div>
+    </div>
+    <textarea id="prompt" maxlength="4000" required placeholder="描述想生成的画面…"></textarea>
+    <div class="composer-footer">
+      <div class="options">
+        <label class="option-label" for="size">输出尺寸
+          <select id="size" aria-label="输出图片分辨率">
+            <option value="768x768">768 × 768（稳定）</option>
+            <option value="1024x1024">1024 × 1024（实验）</option>
+          </select>
+        </label>
+        <span class="option-label">输出格式 <span class="format-chip" aria-label="输出格式 PNG">PNG</span></span>
+        <label class="option-label" for="mode-select">功能
+          <select id="mode-select" aria-label="生成或编辑模式">
+            <option value="generate">文生图</option>
+            <option value="edit">整图编辑</option>
+            <option value="masked">局部涂抹编辑</option>
+          </select>
+        </label>
+        <span class="hint">每次 1 张 · 串行任务</span>
+      </div>
+      <button id="submit" class="primary" type="submit">生成图片 ↗</button>
+    </div>
+    <div id="size-warning" class="warning" hidden>注意：这台机器以前运行 1024×1024 时出现过整机死机。请先只测试一张文生图，确认没有其他 GPU 任务，并观察内存和显存。</div>
+  </form>
+  <footer>Qwen-Image-2.1-Turbo · 局域网工作台 · 后端仅向本机 sd-server 转发</footer>
+</div>
+<script>
+'use strict';
+const $ = (id) => document.getElementById(id);
+const messages = $('messages');
+const form = $('image-form');
+const promptInput = $('prompt');
+const submitBtn = $('submit');
+const sizeInput = $('size');
+const sizeWarning = $('size-warning');
+const modeSelect = $('mode-select');
+const uploadPanel = $('upload-panel');
+const imageFileInput = $('image-file');
+const previewImg = $('file-preview');
+const fileInfo = $('file-info');
+const maskCard = $('mask-card');
+const editor = $('mask-canvas');
+const editorCtx = editor.getContext('2d');
+const binaryMask = document.createElement('canvas');
+const binaryCtx = binaryMask.getContext('2d');
+const redOverlay = document.createElement('canvas');
+const redCtx = redOverlay.getContext('2d');
+const brushInput = $('brush-size');
+const brushText = $('brush-text');
+const clearMaskBtn = $('clear-mask');
+const dot = $('health-dot');
+const healthText = $('health-text');
+
+let mode = 'generate';
+let busy = false;
+let selectedFile = null;
+let originalImage = null;
+let previewUrl = null;
+let hasPaint = false;
+let drawing = false;
+let lastPoint = null;
+let warned1024 = false;
+const MAX_IMAGE_SIDE = 1024;  // Prevent enormous browser-side masks.
+
+function scrollDown() { window.scrollTo({top:document.body.scrollHeight, behavior:'smooth'}); }
+function updateSizeWarning() { sizeWarning.hidden = sizeInput.value !== '1024x1024'; }
+sizeInput.addEventListener('change', updateSizeWarning);
+
+function setMode(next) {
+  if (busy) return;
+  if (!['generate', 'edit', 'masked'].includes(next)) return;
+  mode = next;
+  modeSelect.value = next;
+  uploadPanel.hidden = next === 'generate';
+  maskCard.hidden = next !== 'masked';
+  promptInput.placeholder = next === 'generate' ? '描述你想生成的画面…' :
+      (next === 'edit' ? '描述如何修改整张参考图…' : '描述需要对红色涂抹区域进行的修改…');
+  submitBtn.textContent = next === 'generate' ? '生成图片 ↗' : (next === 'edit' ? '编辑图片 ↗' : '局部编辑 ↗');
+  if (next === 'masked' && selectedFile && originalImage && !editor.width) initMaskEditor(originalImage);
+}
+modeSelect.addEventListener('change', () => setMode(modeSelect.value));
+
+function releasePreviewUrl() { if (previewUrl) { URL.revokeObjectURL(previewUrl); previewUrl = null; } }
+function resetMask() {
+  hasPaint = false; drawing = false; lastPoint = null;
+  editor.width = 0; editor.height = 0;
+  binaryMask.width = 0; binaryMask.height = 0;
+  redOverlay.width = 0; redOverlay.height = 0;
+}
+function resetFile() {
+  selectedFile = null; originalImage = null; imageFileInput.value = '';
+  releasePreviewUrl(); previewImg.hidden = true; previewImg.removeAttribute('src');
+  fileInfo.textContent = '支持 PNG / JPG / WebP，最大 20 MiB';
+  resetMask();
+}
+function openImage(file) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => { URL.revokeObjectURL(url); resolve(img); };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('无法打开图片')); };
+    img.src = url;
+  });
+}
+function renderMaskEditor() {
+  if (!originalImage || !editor.width) return;
+  editorCtx.clearRect(0, 0, editor.width, editor.height);
+  editorCtx.drawImage(originalImage, 0, 0, editor.width, editor.height);
+  editorCtx.drawImage(redOverlay, 0, 0);
+}
+function clearMaskLayers() {
+  if (!editor.width) return;
+  binaryCtx.fillStyle = '#000';
+  binaryCtx.fillRect(0, 0, binaryMask.width, binaryMask.height);
+  redCtx.clearRect(0, 0, redOverlay.width, redOverlay.height);
+  hasPaint = false;
+  renderMaskEditor();
+}
+function initMaskEditor(img) {
+  const scale = Math.min(1, MAX_IMAGE_SIDE / Math.max(img.naturalWidth, img.naturalHeight));
+  const w = Math.max(1, Math.round(img.naturalWidth * scale));
+  const h = Math.max(1, Math.round(img.naturalHeight * scale));
+  for (const canvas of [editor, binaryMask, redOverlay]) { canvas.width = w; canvas.height = h; }
+  clearMaskLayers();
+}
+imageFileInput.addEventListener('change', async () => {
+  const file = imageFileInput.files?.[0];
+  resetMask();
+  if (!file) { resetFile(); return; }
+  if (file.size > 20 * 1024 * 1024 || !file.size) {
+    resetFile(); fileInfo.textContent = '图片文件必须非空且不超过 20 MiB'; return;
+  }
+  try {
+    const img = await openImage(file);
+    selectedFile = file;
+    originalImage = img;
+    releasePreviewUrl();
+    previewUrl = URL.createObjectURL(file);
+    previewImg.src = previewUrl; previewImg.hidden = false;
+    fileInfo.textContent = `${file.name} · ${(file.size / 1048576).toFixed(2)} MiB`;
+    initMaskEditor(img);
+  } catch (err) {
+    resetFile(); fileInfo.textContent = err.message || '图片读取失败';
+  }
+});
+
+function editorPoint(event) {
+  const r = editor.getBoundingClientRect();
+  return {x:(event.clientX-r.left)*editor.width/r.width, y:(event.clientY-r.top)*editor.height/r.height};
+}
+function paintSegment(a,b) {
+  const width = Number(brushInput.value);
+  for (const [ctx,color] of [[binaryCtx,'#fff'], [redCtx,'rgba(255,74,74,.48)']]) {
+    ctx.strokeStyle = color; ctx.lineWidth = width; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.beginPath(); ctx.moveTo(a.x,a.y); ctx.lineTo(b.x,b.y); ctx.stroke();
+    // A tap must also paint a disk, not just a zero-length stroke.
+    ctx.fillStyle = color; ctx.beginPath(); ctx.arc(b.x,b.y,width/2,0,Math.PI*2); ctx.fill();
+  }
+  hasPaint = true; renderMaskEditor();
+}
+editor.addEventListener('pointerdown', (e) => {
+  if (busy || mode !== 'masked' || !selectedFile || !editor.width) return;
+  e.preventDefault(); drawing = true; lastPoint = editorPoint(e);
+  editor.setPointerCapture(e.pointerId); paintSegment(lastPoint,lastPoint);
+});
+editor.addEventListener('pointermove', (e) => {
+  if (!drawing) return;
+  e.preventDefault(); const p=editorPoint(e); paintSegment(lastPoint,p); lastPoint=p;
+});
+function endPainting() { drawing=false; lastPoint=null; }
+editor.addEventListener('pointerup', endPainting);
+editor.addEventListener('pointercancel', endPainting);
+brushInput.addEventListener('input', () => { brushText.textContent = brushInput.value; });
+clearMaskBtn.addEventListener('click', clearMaskLayers);
+
+function addUserMessage(prompt, file, size, name) {
+  const row=document.createElement('div'); row.className='message user';
+  const bubble=document.createElement('div'); bubble.className='bubble';
+  const content=document.createElement('div'); content.textContent=prompt;
+  const meta=document.createElement('div'); meta.className='muted'; meta.style.marginTop='8px';
+  meta.textContent=`${name} · ${size}`;
+  bubble.append(content,meta);
+  if (file) {
+    const img=document.createElement('img'); img.className='user-attachment'; img.alt='参考原图';
+    const url=URL.createObjectURL(file); img.src=url;
+    img.onload=()=>URL.revokeObjectURL(url);
+    img.onerror=()=>URL.revokeObjectURL(url);
+    const caption=document.createElement('div'); caption.className='muted'; caption.textContent=file.name;
+    bubble.append(img,caption);
+  }
+  row.appendChild(bubble); messages.appendChild(row); scrollDown();
+}
+function addWaiting() {
+  const row=document.createElement('div'); row.className='message';
+  const card=document.createElement('div'); card.className='loading';
+  const spinner=document.createElement('span'); spinner.className='spinner';
+  const t=document.createElement('span'); t.textContent='等待模型生成图片…';
+  card.append(spinner,t); row.appendChild(card); messages.appendChild(row); scrollDown();
+  return row;
+}
+function showError(row, error) {
+  row.replaceChildren(); const el=document.createElement('div'); el.className='error-text';
+  el.textContent='操作失败：'+error; row.appendChild(el); scrollDown();
+}
+function showResult(row, base64, size, name) {
+  row.replaceChildren();
+  const title=document.createElement('div'); title.textContent=`${name}完成`;
+  const card=document.createElement('div'); card.className='result-card';
+  const img=document.createElement('img'); img.alt='模型生成图';
+  img.src='data:image/png;base64,'+base64;
+  const details=document.createElement('div'); details.className='result-meta';
+  const meta=document.createElement('span'); meta.className='muted'; meta.textContent=`${size} · PNG`;
+  const a=document.createElement('a'); a.className='download'; a.href=img.src;
+  a.download=`qwen-image-${size}-${Date.now()}.png`; a.textContent='下载图片 ↓';
+  details.append(meta,a); card.append(img,details); row.append(title,card); scrollDown();
+}
+async function health() {
+  try {
+    const response=await fetch('/health',{cache:'no-store'});
+    if (!response.ok) throw new Error('unavailable');
+    const data=await response.json();
+    dot.className='dot online'; healthText.textContent='模型服务在线';
+    // Reflect backend feature gates if ENABLE_1024 was disabled.
+    const option=Array.from(sizeInput.options).find(o=>o.value==='1024x1024');
+    if (option) {
+      option.disabled=!(data.allowed_sizes||[]).includes('1024x1024');
+      if (option.disabled && sizeInput.value==='1024x1024') sizeInput.value='768x768';
+      updateSizeWarning();
+    }
+  } catch (_) {
+    dot.className='dot offline'; healthText.textContent='模型服务不可用';
+  }
+}
+function canvasPngBlob(canvas) {
+  return new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(new Error('遮罩导出失败')),'image/png'));
+}
+function explainError(data,status) {
+  const detail=data?.detail;
+  return typeof detail==='string' ? detail : JSON.stringify(detail || `HTTP ${status}`);
+}
+form.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  if (busy) return;
+  const prompt=promptInput.value.trim();
+  const size=sizeInput.value;
+  if (!prompt) return;
+  if (mode!=='generate' && !selectedFile) { alert('请先上传参考图片'); return; }
+  if (mode==='masked' && !hasPaint) { alert('请先涂抹需要修改的区域'); return; }
+  if (size==='1024x1024' && !warned1024) {
+    const ok=window.confirm('1024×1024 为实验分辨率：这台机器以前曾在此分辨率下死机。请先停止其他 GPU 任务，并只测试单张图片。仍要继续吗？');
+    if (!ok) return;
+    warned1024=true;
+  }
+
+  const currentMode=mode;
+  const file=selectedFile;
+  let maskBlob=null;
+  if (currentMode==='masked') {
+    try { maskBlob=await canvasPngBlob(binaryMask); }
+    catch (err) { alert('遮罩导出失败：'+err.message); return; }
+  }
+  busy=true;
+  $('welcome')?.remove();
+  const name= currentMode==='generate'?'文生图':(currentMode==='edit'?'整图编辑':'局部编辑');
+  addUserMessage(prompt,currentMode==='generate'?null:file,size,name);
+  const result=addWaiting();
+  promptInput.value=''; resetFile();
+  modeSelect.disabled=true;
+  submitBtn.disabled=true; promptInput.disabled=true; imageFileInput.disabled=true; sizeInput.disabled=true;
+  submitBtn.textContent='处理中…';
+  const controller=new AbortController();
+  const timer=setTimeout(()=>controller.abort(),900000);
+  try {
+    let url,options;
+    if (currentMode==='generate') {
+      url='/v1/images/generations';
+      options={method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt,size,n:1,output_format:'png'}),signal:controller.signal};
+    } else {
+      const data=new FormData();
+      data.append('prompt',prompt); data.append('size',size); data.append('n','1');
+      data.append('output_format','png'); data.append('image',file);
+      if (currentMode==='masked') data.append('mask',maskBlob,'mask.png');
+      url=currentMode==='masked'?'/v1/images/masked-edits':'/v1/images/edits';
+      options={method:'POST',body:data,signal:controller.signal};
+    }
+    const response=await fetch(url,options);
+    const body=await response.json().catch(()=>({}));
+    if (!response.ok) throw new Error(explainError(body,response.status));
+    const base64=body?.data?.[0]?.b64_json;
+    if (!base64) throw new Error('API 没有返回图片数据');
+    showResult(result,base64,size,name);
+  } catch (err) {
+    showError(result,err.name==='AbortError'?'页面等待超时（后台任务可能仍在执行），请检查模型日志':err.message);
+    promptInput.value=prompt;
+    await health();
+  } finally {
+    clearTimeout(timer); busy=false;
+    modeSelect.disabled=false;
+    submitBtn.disabled=false; promptInput.disabled=false; imageFileInput.disabled=false; sizeInput.disabled=false;
+    setMode(mode); promptInput.focus();
+  }
+});
+promptInput.addEventListener('keydown',(e)=>{
+  if (e.key==='Enter' && (e.ctrlKey||e.metaKey)) { e.preventDefault(); form.requestSubmit(); }
+});
+updateSizeWarning();
+setMode('generate');
+health();
+</script>
+</body>
+</html>

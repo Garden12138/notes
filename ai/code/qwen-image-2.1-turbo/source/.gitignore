@@ -1,0 +1,25 @@
+# Secrets and local configuration
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+# Model weights and runtime data
+*.gguf
+*.safetensors
+*.ckpt
+*.pt
+*.pth
+*.db
+*.sqlite*
+*.log
+*.pid
+__pycache__/
+*.pyc
+.venv/
+venv/
+node_modules/
+*.png
+*.jpg
+*.jpeg
+*.webp
