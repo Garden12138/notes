@@ -1,0 +1,10 @@
+.DS_Store
+__pycache__/
+*.py[cod]
+*.egg-info/
+backend/.env
+backend/.venv/
+backend/cache/
+backend/workspace/
+frontend/node_modules/
+frontend/dist/
